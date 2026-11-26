@@ -154,10 +154,6 @@
             font-weight: 700;
             border-bottom: 1px solid rgba(255,255,255,0.15);
         }
-        .sub-item.all-depts-item .dept-label i {
-            margin-left: 6px;
-            font-size: 0.85rem;
-        }
         
         .selection-summary {
             padding: 10px 15px;
@@ -836,7 +832,7 @@
                 allItem.dataset.college = college;
                 allItem.innerHTML = `
                     <div class="dept-checkbox"></div>
-                    <span class="dept-label"><i class="fas fa-layer-group"></i>جميع الأقسام</span>
+                    <span class="dept-label">جميع الأقسام</span>
                 `;
                 allItem.onclick = (e) => {
                     e.stopPropagation();
