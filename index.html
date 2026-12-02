@@ -167,6 +167,47 @@
             display: block;
         }
         
+        .selection-summary.show {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .btn-clear-selection {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex; align-items: center; gap: 5px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-clear-selection:hover { background: white; color: var(--color-1); }
+
+        .btn-all-colleges {
+            width: calc(100% - 20px);
+            margin: 0 10px 12px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.35);
+            color: white;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-all-colleges:hover { background: rgba(255,255,255,0.25); }
+        .btn-all-colleges.active { background: white; color: var(--color-1); }
+
         .summary-title {
             font-size: 0.75rem;
             color: rgba(255,255,255,0.7);
@@ -526,7 +567,7 @@
             body.printing-list #print-single-container { display: none !important; }
             
             /* تحسين جدول القائمة */
-            body.printing-list .hero-section { display: none !important; } /* إخفاء المقدمة في طباعة القائمة */
+            body.printing-list .hero-section, body.printing-list .grid-container, body.printing-list .filter-dropdown-wrapper { display: none !important; } /* إخفاء المقدمة في طباعة القائمة */
             
             table { width: 100%; border-collapse: collapse; margin-top: 20px; direction: rtl; table-layout: fixed; }
             th, td { border: 1px solid #333; padding: 8px; text-align: right; font-size: 10pt; word-wrap: break-word; }
@@ -576,9 +617,19 @@
         <div class="sidebar-menu">
             <!-- Selection Summary -->
             <div class="selection-summary" id="selectionSummary">
-                <div class="summary-title">الأقسام المختارة</div>
-                <div class="summary-count" id="summaryCount">0 قسم</div>
+                <div>
+                    <div class="summary-title">الأقسام المختارة</div>
+                    <div class="summary-count" id="summaryCount">0 قسم</div>
+                </div>
+                <button class="btn-clear-selection" onclick="clearSelection()">
+                    <i class="fas fa-trash-can"></i> حذف المحدد
+                </button>
             </div>
+
+            <!-- عرض جميع الكليات -->
+            <button class="btn-all-colleges" id="btnAllColleges" onclick="toggleAllColleges()">
+                <i class="fas fa-globe"></i> عرض جميع الكليات
+            </button>
             
             <!-- Departments List -->
             <div id="sidebarMenu"></div>
@@ -720,11 +771,6 @@
                 <div class="modal-section">
                     <h4><i class="fas fa-user-plus"></i> إجراءات التقديم</h4>
                     <div class="modal-text" id="m-reg"></div>
-                </div>
-
-                <div class="modal-section">
-                    <h4><i class="fas fa-book"></i> المصادر التعليمية</h4>
-                    <div class="modal-text" id="m-res"></div>
                 </div>
 
                 <div class="modal-section">
@@ -917,6 +963,37 @@
             el.classList.toggle('selected', on);
             el.querySelector('.dept-checkbox').classList.toggle('checked', on);
         });
+        // حالة زر عرض جميع الكليات
+        const allKeys = [];
+        Object.keys(collegeDepts).forEach(c => collegeDepts[c].forEach(d => allKeys.push(`${c}::${d}`)));
+        const allOn = allKeys.length > 0 && allKeys.every(k => selectedDepts.has(k));
+        const btnAll = document.getElementById('btnAllColleges');
+        btnAll.classList.toggle('active', allOn);
+        btnAll.innerHTML = allOn
+            ? '<i class="fas fa-xmark"></i> إلغاء عرض جميع الكليات'
+            : '<i class="fas fa-globe"></i> عرض جميع الكليات';
+    }
+
+    // عرض / إلغاء جميع الكليات
+    function toggleAllColleges() {
+        const allKeys = [];
+        Object.keys(collegeDepts).forEach(college => {
+            collegeDepts[college].forEach(d => allKeys.push(`${college}::${d}`));
+        });
+        const allSelected = allKeys.length > 0 && allKeys.every(k => selectedDepts.has(k));
+        if (allSelected) selectedDepts.clear();
+        else allKeys.forEach(k => selectedDepts.add(k));
+        refreshSidebarChecks();
+        updateSelectionSummary();
+        applySelectionAuto();
+    }
+
+    // حذف جميع الأقسام المحددة
+    function clearSelection() {
+        selectedDepts.clear();
+        refreshSidebarChecks();
+        updateSelectionSummary();
+        applySelectionAuto();
     }
 
     function updateSelectionSummary() {
@@ -1203,7 +1280,6 @@
         document.getElementById('m-req').innerText = item.requirements || 'لا يوجد';
         document.getElementById('m-topics').innerHTML = formatTopicsHTML(item.topics);
         document.getElementById('m-reg').innerText = item.registration_steps || '-';
-        document.getElementById('m-res').innerText = item.resources || '-';
 
         document.getElementById('m-valid').innerText = item.validity || '-';
 
@@ -1301,7 +1377,6 @@
 
                 <div class="print-section-title">معلومات إضافية</div>
                 <div class="print-row"><span class="print-label">خطوات التقديم:</span> ${selectedCert.registration_steps || '-'}</div>
-                <div class="print-row"><span class="print-label">المصادر:</span> ${selectedCert.resources || '-'}</div>
                 <div class="print-row"><span class="print-label">المقررات المرتبطة:</span> ${coursesStr}</div>
             </div>
         `;
