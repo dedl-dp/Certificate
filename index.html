@@ -270,6 +270,26 @@
         .hero-title { font-size: 1.2rem; font-weight: 800; color: var(--color-1); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
         .hero-title i { color: var(--color-3); font-size: 1.3rem; }
         .hero-text { color: var(--text-light); line-height: 1.8; font-size: 0.95rem; text-align: justify; }
+        .hero-goals { margin: 0; padding: 0; list-style: none; }
+        .hero-goals li {
+            position: relative; padding-right: 26px; margin-bottom: 8px;
+            color: var(--text-light); line-height: 1.8; font-size: 0.95rem;
+        }
+        .hero-goals li::before {
+            content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+            position: absolute; right: 0; top: 2px; color: var(--color-3); font-size: 0.85rem;
+        }
+        .hero-notice {
+            margin-top: 15px;
+            color: var(--text-light); font-size: 0.9rem; line-height: 1.8; text-align: justify;
+        }
+        .hero-notice strong { color: var(--text-dark); }
+        .hero-update {
+            margin-top: 12px; font-size: 0.9rem; color: var(--text-light);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .hero-update i { color: var(--color-2); }
+        .hero-update strong { color: var(--color-1); }
 
         /* --- Filter Dropdown --- */
         .filter-dropdown-wrapper {
@@ -592,7 +612,7 @@
             .print-header { text-align: center; border-bottom: 2px solid var(--color-1); padding-bottom: 15px; margin-bottom: 20px; }
             .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
             .print-row { border-bottom: 1px solid #ddd; padding-bottom: 5px; margin-bottom: 5px; font-size: 11pt; }
-            .print-label { font-weight: bold; color: #000; display: inline-block; width: 120px; }
+            .print-label { font-weight: bold; color: #000; display: inline-block; min-width: 120px; margin-left: 6px; }
             .print-section-title { font-size: 14pt; font-weight: bold; color: var(--color-1); margin-top: 25px; margin-bottom: 10px; border-bottom: 1px solid #ccc; background-color: #f0fdfa !important; -webkit-print-color-adjust: exact; padding: 5px; }
         }
 
@@ -625,11 +645,11 @@
             <!-- Selection Summary -->
             <div class="selection-summary" id="selectionSummary">
                 <div>
-                    <div class="summary-title">الأقسام المختارة</div>
+                    <div class="summary-title">الأقسام الأكاديمية</div>
                     <div class="summary-count" id="summaryCount">0 قسم</div>
                 </div>
                 <button class="btn-clear-selection" onclick="clearSelection()">
-                    <i class="fas fa-trash-can"></i> حذف المحدد
+                    <i class="fas fa-trash-can"></i> إلغاء التحديد
                 </button>
             </div>
 
@@ -656,7 +676,7 @@
                 <i class="fas fa-search search-icon"></i>
             </div>
             <button class="btn-print" onclick="printList()">
-                <i class="fas fa-file-pdf"></i> <span>تصدير القائمة</span>
+                <i class="fas fa-file-pdf"></i> <span>تصدير قائمة الشهادات</span>
             </button>
         </div>
 
@@ -668,8 +688,27 @@
                 </div>
                 <hr style="border:0; border-top:1px solid #e2e8f0; margin: 20px 0;">
                 <div class="hero-block">
-                    <div class="hero-title"><i class="fas fa-bullseye"></i> نبذة عن الدليل وأهدافه</div>
-                    <div class="hero-text">تم إعداد هذا الدليل لتقديم قائمة شاملة من الشهادات الاحترافية في تخصصات متنوعة، كإدارة الأعمال، تقنية المعلومات، والهندسة. يهدف إلى دعم الطالبات في اختيار الشهادات الأنسب لتعزيز مهاراتهن المهنية.</div>
+                    <div class="hero-title"><i class="fas fa-circle-info"></i> نبذة عن الدليل</div>
+                    <div class="hero-text">يأتي دليل الشهادات المهنية والاحترافية ضمن مخرجات مبادرة الشهادات المهنية والاحترافية التي أطلقتها وكالة الجامعة للشؤون الأكاديمية بجامعة الأميرة نورة بنت عبدالرحمن، ليكون مرجعًا موحّدًا للتعريف بالشهادات والرخص المهنية والاحترافية المعتمدة محليًا ودوليًا، والمصنّفة وفق الكليات والبرامج الأكاديمية. ويتيح الدليل معلومات حول الشهادات والجهات المانحة لها، ومتطلبات الحصول عليها، وتكاليفها، وآليات التقديم، وارتباطها بالمقررات والتخصصات الأكاديمية؛ بما يدعم التكامل بين التعليم الجامعي والتأهيل المهني.</div>
+                </div>
+                <hr style="border:0; border-top:1px solid #e2e8f0; margin: 20px 0;">
+                <div class="hero-block">
+                    <div class="hero-title"><i class="fas fa-bullseye"></i> أهداف الدليل</div>
+                    <ul class="hero-goals">
+                        <li>التعريف بالشهادات المهنية والاحترافية ذات الأولوية والقيمة في سوق العمل.</li>
+                        <li>تسهيل وصول الطالبات والخريجات إلى المعلومات اللازمة لاختيار الشهادات المناسبة لتخصصاتهن ومساراتهن المهنية.</li>
+                        <li>دعم مواءمة البرامج والمقررات الأكاديمية مع الشهادات المهنية والاحترافية ومتطلبات سوق العمل.</li>
+                        <li>تعزيز الوعي بأهمية الشهادات المهنية والاحترافية ودورها في تنمية المهارات والتعلم المستمر.</li>
+                        <li>الإسهام في رفع الجاهزية المهنية للطالبات والخريجات وتعزيز فرص توظيفهن وتنافسيتهن محليًا ودوليًا.</li>
+                    </ul>
+                </div>
+                <div class="hero-notice">
+                    <strong>تنويه:</strong> تخضع معلومات الشهادات المهنية والاحترافية للتحديث وفقًا لما تقرره الجهات المانحة، لذا يُرجى الرجوع إلى المواقع الرسمية لهذه الجهات للتحقق من أحدث المعلومات والمتطلبات قبل التقديم.
+                </div>
+                <!-- عدّل التاريخ هنا عند كل تحديث لبيانات الدليل -->
+                <div class="hero-update">
+                    <i class="fas fa-calendar-check"></i>
+                    تاريخ آخر تحديث للدليل: <strong>6 ديسمبر 2026م</strong>
                 </div>
             </div>
 
@@ -677,14 +716,14 @@
             <div class="filter-dropdown-wrapper" id="filterSection" style="display: none;">
                 <div class="filter-dropdown-container">
                     <button class="filter-dropdown-trigger" onclick="toggleFilterPanel()">
-                        <span>فلترة متقدمة</span>
+                        <span>تصفية متقدمة</span>
                         <i class="fas fa-filter"></i>
                         <i class="fas fa-chevron-down filter-dropdown-arrow" id="filterArrow"></i>
                     </button>
                     
                     <div class="filter-dropdown-menu" id="filterPanel">
                         <div class="filter-dropdown-item" onclick="toggleFilter('support')">
-                            <span class="filter-item-label">مدعومة من هدف</span>
+                            <span class="filter-item-label">مدعومة من صندوق تنمية الموارد البشرية (هدف)</span>
                             <div class="filter-item-right">
                                 <span class="filter-item-count" id="count-support">0</span>
                                 <div class="filter-item-checkbox" id="filter-support"></div>
@@ -708,7 +747,7 @@
                         </div>
                         
                         <div class="filter-dropdown-item" onclick="toggleFilter('online')">
-                            <span class="filter-item-label">أونلاين</span>
+                            <span class="filter-item-label">عن بعد</span>
                             <div class="filter-item-right">
                                 <span class="filter-item-count" id="count-online">0</span>
                                 <div class="filter-item-checkbox" id="filter-online"></div>
@@ -718,7 +757,7 @@
                         <div class="filter-dropdown-footer">
                             <button class="filter-clear-btn" onclick="clearAllFilters()">
                                 <i class="fas fa-times-circle"></i>
-                                إلغاء جميع الفلاتر
+                                إلغاء جميع عوامل التصفية
                             </button>
                         </div>
                     </div>
@@ -754,7 +793,7 @@
                     <div class="info-item"><i class="fas fa-money-bill-wave"></i><span>التكلفة</span><strong id="m-cost"></strong></div>
                     <div class="info-item"><i class="fas fa-globe"></i><span>اللغة</span><strong id="m-lang"></strong></div>
                     <div class="info-item"><i class="fas fa-laptop-code"></i><span>آلية التنفيذ</span><strong id="m-mode"></strong></div>
-                    <div class="info-item"><i class="fas fa-hand-holding-dollar"></i><span>دعم هدف</span><strong id="m-support"></strong></div>
+                    <div class="info-item"><i class="fas fa-hand-holding-dollar"></i><span>دعم صندوق تنمية الموارد البشرية (هدف)</span><strong id="m-support"></strong></div>
                 </div>
 
                 <div class="modal-section">
@@ -763,7 +802,7 @@
                 </div>
 
                 <div class="modal-section">
-                    <h4><i class="fas fa-list-check"></i> المتطلبات</h4>
+                    <h4><i class="fas fa-list-check"></i> متطلبات الحصول على الشهادة</h4>
                     <div class="modal-text" id="m-req"></div>
                 </div>
 
@@ -783,13 +822,13 @@
                 </div>
 
                 <div class="modal-section">
-                    <h4><i class="fas fa-graduation-cap"></i> المقررات المرتبطة</h4>
+                    <h4><i class="fas fa-graduation-cap"></i> المقررات الدراسية المرتبطة بالشهادة</h4>
                     <div class="courses-container" id="m-courses"></div>
                 </div>
 
                 <div class="modal-actions">
                     <button class="btn-modal-print" onclick="printSingleCert()">
-                        <i class="fas fa-file-pdf"></i> تصدير تفاصيل الشهادة PDF
+                        <i class="fas fa-download"></i> تحميل تفاصيل الشهادة
                     </button>
                     <a href="#" id="m-link" target="_blank" class="btn-link">
                         <i class="fas fa-external-link-alt"></i> زيارة الموقع الرسمي
@@ -1376,7 +1415,7 @@
                     <div class="print-row"><span class="print-label">اللغة:</span> ${selectedCert.language || '-'}</div>
                     <div class="print-row"><span class="print-label">التكلفة:</span> ${selectedCert.cost || '-'}</div>
                     <div class="print-row"><span class="print-label">التنفيذ:</span> ${selectedCert.mode || '-'}</div>
-                    <div class="print-row"><span class="print-label">دعم هدف:</span> ${selectedCert.is_supported || '-'}</div>
+                    <div class="print-row"><span class="print-label">دعم صندوق تنمية الموارد البشرية (هدف):</span> ${selectedCert.is_supported || '-'}</div>
                 </div>
 
                 <div class="print-section-title">الوصف</div>
@@ -1385,7 +1424,7 @@
                 <div class="print-section-title">الموضوعات</div>
                 <div>${formatTopicsHTML(selectedCert.topics)}</div>
 
-                <div class="print-section-title">المتطلبات</div>
+                <div class="print-section-title">متطلبات الحصول على الشهادة</div>
                 <p>${selectedCert.requirements || '-'}</p>
 
                 <div class="print-section-title">صلاحية الشهادة</div>
@@ -1393,7 +1432,7 @@
 
                 <div class="print-section-title">معلومات إضافية</div>
                 <div class="print-row"><span class="print-label">خطوات التقديم:</span> ${selectedCert.registration_steps || '-'}</div>
-                <div class="print-row"><span class="print-label">المقررات المرتبطة:</span> ${coursesStr}</div>
+                <div class="print-row"><span class="print-label">المقررات الدراسية المرتبطة بالشهادة:</span> ${coursesStr}</div>
             </div>
         `;
 
