@@ -1317,6 +1317,19 @@
         return html;
     }
 
+    // جلب المقررات الفعلية فقط (تجاهل الخلايا الفارغة أو "لا يوجد")
+    function getCourses(item) {
+        const list = [];
+        for (let i = 1; i <= 4; i++) {
+            const v = (item[`course_${i}`] ?? '').toString().replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').replace(/\u00A0/g, ' ').trim();
+            // تطبيع للمقارنة: حذف التشكيل والتطويل وعلامات الترقيم والمسافات
+            const norm = v.normalize('NFKC').replace(/[\u06CC\u0649]/g, 'ي').replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[\s\.\-–—_،,:؛]/g, '').toLowerCase();
+            if (!norm || /^(لا(يوجد|توجد|يجد)|na|none|nil)/.test(norm)) continue;
+            if (!list.includes(v)) list.push(v);
+        }
+        return list;
+    }
+
     function openModal(item) {
         selectedCert = item; 
 
@@ -1339,13 +1352,10 @@
         document.getElementById('m-valid').innerText = item.validity || '-';
 
         const coursesDiv = document.getElementById('m-courses');
-        coursesDiv.innerHTML = '';
-        for(let i=1; i<=4; i++) {
-            if(item[`course_${i}`]) {
-                coursesDiv.innerHTML += `<span class="course-badge">${item[`course_${i}`]}</span>`;
-            }
-        }
-        if(coursesDiv.innerHTML === '') coursesDiv.innerHTML = '<span style="color:#999">لا يوجد مقررات مرتبطة</span>';
+        const courses = getCourses(item);
+        coursesDiv.innerHTML = courses.length
+            ? courses.map(c => `<span class="course-badge">${c}</span>`).join('')
+            : '<span style="color:#999">لا يوجد</span>';
 
         const btn = document.getElementById('m-link');
         if(item.link && item.link.length > 5 && !item.link.includes('NO MATCH')) {
@@ -1394,11 +1404,7 @@
 
         const container = document.getElementById('print-single-container');
         
-        let coursesStr = "";
-        for(let i=1; i<=4; i++) {
-            if(selectedCert[`course_${i}`]) coursesStr += selectedCert[`course_${i}`] + "، ";
-        }
-        coursesStr = coursesStr.replace(/، $/, "") || "لا يوجد";
+        const coursesStr = getCourses(selectedCert).join("، ") || "لا يوجد";
 
         container.innerHTML = `
             <div class="single-cert-print">
