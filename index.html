@@ -508,6 +508,12 @@
             margin-bottom: 10px; line-height: 1.5;
         }
         .card-college i { color: var(--color-3); }
+        .card-places { margin-bottom: 10px; }
+        .card-places .card-college { margin-bottom: 4px; }
+        .more-places { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--color-1); background: #f0fdfa; border-radius: 6px; padding: 3px 8px; }
+        .place-row { padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .place-row:last-child { border-bottom: none; }
+        .place-name { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
         .card-college .dept-name { color: var(--text-light); font-weight: 400; }
         .card h3 { margin: 0 0 10px; font-size: 1.1rem; color: var(--text-dark); line-height: 1.5; font-weight: 700; }
         .card p { font-size: 0.9rem; color: var(--text-light); line-height: 1.6; margin-bottom: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -822,8 +828,8 @@
                 </div>
 
                 <div class="modal-section">
-                    <h4><i class="fas fa-graduation-cap"></i> المقررات الدراسية المرتبطة بالشهادة</h4>
-                    <div class="courses-container" id="m-courses"></div>
+                    <h4><i class="fas fa-graduation-cap"></i> <span id="m-courses-title">المقررات الدراسية المرتبطة بالشهادة</span></h4>
+                    <div id="m-courses"></div>
                 </div>
 
                 <div class="modal-actions">
@@ -866,6 +872,7 @@
 
 <script>
     let db = [];
+    let certs = []; // الشهادات بعد دمج المكرر: كل شهادة مرة واحدة ومعها places
     let currentData = [];
     let selectedCert = null;
     let selectedDepts = new Set(); // لتخزين الأقسام المختارة
@@ -891,6 +898,8 @@
             const workbook = XLSX.read(arrayBuffer, { type: 'array' });
             const worksheet = workbook.Sheets[workbook.SheetNames[0]];
             db = XLSX.utils.sheet_to_json(worksheet);
+            certs = mergeCertificates(db);
+            setupReviewButton();
             currentData = []; 
             document.getElementById('loader').style.display = 'none';
             initSidebar();
@@ -899,6 +908,103 @@
             console.error(error);
             document.getElementById('loader').innerHTML = `<p style="color:red">خطأ في تحميل البيانات</p>`;
         }
+    }
+
+    // ================= دمج الشهادات المكررة =================
+    const CERT_FIELDS = ['title_ar', 'title_en', 'provider', 'description', 'level', 'cost', 'language', 'mode',
+        'is_supported', 'requirements', 'topics', 'registration_steps', 'validity', 'link'];
+
+    // توحيد النص للمقارنة فقط (لا يغيّر النص المعروض)
+    function normText(v) {
+        return (v ?? '').toString().normalize('NFKC').toLowerCase()
+            .replace(/[\u064B-\u0652\u0670\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+            .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىی]/g, 'ي')
+            .replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim();
+    }
+
+    // الجهة نفسها لو كُتبت مختصرة أو كاملة: "PMI" و "Project Management Institute (PMI)"
+    function sameProvider(a, b) {
+        if (a === b || !a || !b) return true;
+        const x = a.split(' '), y = b.split(' ');
+        return x.every(w => y.includes(w)) || y.every(w => x.includes(w));
+    }
+
+    // القيمة الأكثر تكراراً بين النسخ (وعند التساوي: الأولى في الملف)
+    function pickValue(rows, field) {
+        const counts = new Map();
+        rows.forEach(row => {
+            const raw = row[field];
+            const key = normText(raw);
+            if (!key || (field === 'link' && String(raw).includes('NO MATCH'))) return;
+            if (!counts.has(key)) counts.set(key, { value: raw, n: 0 });
+            counts.get(key).n++;
+        });
+        let best = null;
+        counts.forEach(c => { if (!best || c.n > best.n) best = c; });
+        return best ? best.value : undefined;
+    }
+
+    function mergeCertificates(rows) {
+        const byTitle = new Map();
+        rows.forEach(row => {
+            const title = normText(row.title_en) || normText(row.title_ar);
+            if (!title) return;
+            if (!byTitle.has(title)) byTitle.set(title, []);
+            const groups = byTitle.get(title);
+            const provider = normText(row.provider);
+            let g = groups.find(x => x.provider === provider) || groups.find(x => sameProvider(x.provider, provider));
+            if (!g) { g = { provider, rows: [] }; groups.push(g); }
+            if (!g.provider) g.provider = provider;
+            g.rows.push(row);
+        });
+
+        return [...byTitle.values()].flat().map(g => {
+            const cert = { rows: g.rows, places: [] };
+            CERT_FIELDS.forEach(f => { cert[f] = pickValue(g.rows, f); });
+            g.rows.forEach(row => {
+                let p = cert.places.find(x => x.college === row.college && x.department === row.department);
+                if (!p) { p = { college: row.college, department: row.department, courses: [] }; cert.places.push(p); }
+                getCourses(row).forEach(c => { if (!p.courses.includes(c)) p.courses.push(c); });
+            });
+            cert.shownPlaces = cert.places;
+            return cert;
+        });
+    }
+
+    function placeName(p) {
+        return [p.college, p.department].filter(Boolean).join(' - ') || '-';
+    }
+
+    // للمشرف فقط: افتح الموقع بإضافة ?review=1 لتنزيل قائمة الاختلافات
+    function setupReviewButton() {
+        if (!new URLSearchParams(location.search).has('review')) return;
+        const btn = document.createElement('button');
+        btn.className = 'btn-print';
+        btn.id = 'btnReview';
+        btn.innerHTML = '<i class="fas fa-triangle-exclamation"></i> <span>تنزيل قائمة الاختلافات</span>';
+        btn.onclick = () => {
+            const ws = XLSX.utils.json_to_sheet(getConflicts());
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الاختلافات');
+            XLSX.writeFile(wb, 'certificates-review.xlsx');
+        };
+        document.querySelector('.top-bar').appendChild(btn);
+    }
+
+    function getConflicts() {
+        const out = [];
+        certs.forEach(cert => CERT_FIELDS.forEach(f => {
+            const values = new Set(cert.rows.map(r => normText(r[f])));
+            if (values.size < 2) return;
+            cert.rows.forEach(r => out.push({
+                'الشهادة': cert.title_en || cert.title_ar, 'الحقل المختلف': f,
+                'رقم الصف في data.xlsx': (r.__rowNum__ ?? 0) + 1,
+                'الكلية': r.college || '', 'القسم': r.department || '',
+                'القيمة في هذا الصف': (r[f] ?? '').toString().slice(0, 32000),
+                'القيمة المعروضة في الموقع': (cert[f] ?? '').toString().slice(0, 32000)
+            }));
+        }));
+        return out;
     }
 
     function initSidebar() {
@@ -1075,12 +1181,10 @@
         // إظهار الفلتر
         filterSection.style.display = 'block';
 
-        let filtered = [];
-        selectedDepts.forEach(key => {
-            const [college, dept] = key.split('::');
-            const deptData = db.filter(i => i.college === college && i.department === dept);
-            filtered = [...filtered, ...deptData];
-        });
+        // كل شهادة تظهر مرة واحدة حتى لو كانت مرتبطة بأكثر من قسم محدد
+        let filtered = certs
+            .map(c => ({ ...c, shownPlaces: c.places.filter(p => selectedDepts.has(`${p.college}::${p.department}`)) }))
+            .filter(c => c.shownPlaces.length > 0);
 
         // تطبيق الفلاتر المتقدمة
         filtered = applyAdvancedFilters(filtered);
@@ -1214,35 +1318,7 @@
 
     function updateFilterCounts() {
         // حساب عدد الشهادات لكل فلتر
-        const supportCount = db.filter(item => 
-            item.is_supported && 
-            (item.is_supported.toString().toLowerCase().includes('نعم') || 
-             item.is_supported.toString().toLowerCase().includes('yes'))
-        ).length;
-        
-        const freeCount = db.filter(item => 
-            item.cost && 
-            (item.cost.toString().toLowerCase().includes('مجان') || 
-             item.cost.toString().toLowerCase().includes('free') ||
-             item.cost.toString() === '0')
-        ).length;
-        
-        const arabicCount = db.filter(item => 
-            item.language && 
-            item.language.toString().toLowerCase().includes('عرب')
-        ).length;
-        
-        const onlineCount = db.filter(item => 
-            item.mode && 
-            (item.mode.toString().toLowerCase().includes('أونلاين') ||
-             item.mode.toString().toLowerCase().includes('online') ||
-             item.mode.toString().toLowerCase().includes('عن بعد'))
-        ).length;
-        
-        document.getElementById('count-support').textContent = supportCount;
-        document.getElementById('count-free').textContent = freeCount;
-        document.getElementById('count-arabic').textContent = arabicCount;
-        document.getElementById('count-online').textContent = onlineCount;
+        updateFilterCountsForCurrentData(certs);
     }
 
     // Toggle Sidebar on Mobile
@@ -1263,13 +1339,12 @@
         document.querySelector('.grid-container').scrollIntoView({ behavior: 'smooth' });
         document.getElementById('sectionTitle').innerHTML = '<i class="fas fa-search"></i> نتائج البحث...';
 
-        const filtered = db.filter(item => 
-            (item.title_ar && item.title_ar.toString().toLowerCase().includes(q)) ||
-            (item.title_en && item.title_en.toString().toLowerCase().includes(q)) ||
-            (item.provider && item.provider.toString().toLowerCase().includes(q)) ||
-            (item.department && item.department.toString().toLowerCase().includes(q)) ||
-            (item.college && item.college.toString().toLowerCase().includes(q))
-        );
+        const has = v => v && v.toString().toLowerCase().includes(q);
+        const filtered = certs.map(c => {
+            // تطابق الاسم أو الجهة: تظهر كل الأقسام المرتبطة، وإلا الأقسام المطابقة فقط
+            const byCert = c.rows.some(r => has(r.title_ar) || has(r.title_en) || has(r.provider));
+            return { ...c, shownPlaces: byCert ? c.places : c.places.filter(p => has(p.department) || has(p.college)) };
+        }).filter(c => c.shownPlaces.length > 0);
         currentData = filtered; 
         renderCards(filtered);
     }
@@ -1288,9 +1363,13 @@
             card.className = 'card';
             card.innerHTML = `
                 <span class="provider-badge">${item.provider || 'N/A'}</span>
-                <div class="card-college">
-                    <i class="fas fa-university"></i>
-                    <span>${item.college || '-'}${item.department ? ` <span class="dept-name">- ${item.department}</span>` : ''}</span>
+                <div class="card-places">
+                    ${item.shownPlaces.slice(0, 2).map(p => `
+                    <div class="card-college">
+                        <i class="fas fa-university"></i>
+                        <span>${p.college || '-'}${p.department ? ` <span class="dept-name">- ${p.department}</span>` : ''}</span>
+                    </div>`).join('')}
+                    ${item.places.length > Math.min(2, item.shownPlaces.length) ? `<span class="more-places">مرتبطة بأقسام أخرى: ${item.places.length - Math.min(2, item.shownPlaces.length)}</span>` : ''}
                 </div>
                 <h3>${item.title_en || item.title_ar}</h3>
                 <p>${item.description ? item.description.substring(0, 100) + '...' : 'لا يوجد وصف متاح'}</p>
@@ -1336,8 +1415,12 @@
         document.getElementById('m-title').innerText = item.title_ar || item.title_en;
         document.getElementById('m-sub').innerText = item.title_en || '';
         document.getElementById('m-desc').innerText = item.description || 'لا يوجد وصف';
-        document.getElementById('m-college').innerText = item.college || '-';
-        document.getElementById('m-dept').innerText = item.department || '-';
+        const single = item.places.length === 1;
+        ['college', 'department'].forEach((f, i) => {
+            const el = document.getElementById(i ? 'm-dept' : 'm-college');
+            el.innerText = item.places[0][f] || '-';
+            el.parentElement.style.display = single ? '' : 'none';
+        });
         document.getElementById('m-provider').innerText = item.provider || '-';
         document.getElementById('m-level').innerText = item.level || '-';
         document.getElementById('m-cost').innerText = item.cost || '-';
@@ -1352,10 +1435,15 @@
         document.getElementById('m-valid').innerText = item.validity || '-';
 
         const coursesDiv = document.getElementById('m-courses');
-        const courses = getCourses(item);
-        coursesDiv.innerHTML = courses.length
-            ? courses.map(c => `<span class="course-badge">${c}</span>`).join('')
+        const badges = list => list.length
+            ? `<div class="courses-container">${list.map(c => `<span class="course-badge">${c}</span>`).join('')}</div>`
             : '<span style="color:#999">لا يوجد</span>';
+        document.getElementById('m-courses-title').innerText = single
+            ? 'المقررات الدراسية المرتبطة بالشهادة'
+            : 'الكليات والأقسام والمقررات المرتبطة بالشهادة';
+        coursesDiv.innerHTML = single
+            ? badges(item.places[0].courses)
+            : item.places.map(p => `<div class="place-row"><div class="place-name">${placeName(p)}</div>${badges(p.courses)}</div>`).join('');
 
         const btn = document.getElementById('m-link');
         if(item.link && item.link.length > 5 && !item.link.includes('NO MATCH')) {
@@ -1384,8 +1472,8 @@
         currentData.forEach(item => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${item.college || '-'}</td>
-                <td>${item.department || '-'}</td>
+                <td>${[...new Set(item.shownPlaces.map(p => p.college || '-'))].join('<br>')}</td>
+                <td>${[...new Set(item.shownPlaces.map(p => p.department || '-'))].join('<br>')}</td>
                 <td>${item.title_ar || item.title_en}</td>
                 <td>${item.provider || '-'}</td>
                 <td>${item.level || '-'}</td>
@@ -1404,14 +1492,17 @@
 
         const container = document.getElementById('print-single-container');
         
-        const coursesStr = getCourses(selectedCert).join("، ") || "لا يوجد";
+        const places = selectedCert.places;
+        const coursesStr = places.length === 1
+            ? (places[0].courses.join("، ") || "لا يوجد")
+            : places.map(p => `<div>${placeName(p)}: ${p.courses.join("، ") || "لا يوجد"}</div>`).join('');
 
         container.innerHTML = `
             <div class="single-cert-print">
                 <div class="print-header">
                     <h1 style="color:#027680; margin:0; font-size:18pt;">${selectedCert.title_ar || selectedCert.title_en}</h1>
                     <h3 style="color:#555; margin:5px 0; font-size:14pt;">${selectedCert.title_en || ''}</h3>
-                    <p style="margin-top:10px; font-size:12pt;">${selectedCert.college} - ${selectedCert.department}</p>
+                    <p style="margin-top:10px; font-size:12pt;">${places.map(placeName).join('<br>')}</p>
                 </div>
 
                 <div class="print-section-title">معلومات أساسية</div>
@@ -1456,4 +1547,3 @@
 
 </body>
 </html>
-
